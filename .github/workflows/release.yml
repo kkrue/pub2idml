@@ -1,0 +1,46 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the Mac and Windows downloads and attach
+# them to a GitHub release. Linux users build from source (see README).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, name: macos-apple-silicon }
+          - { os: macos-latest, target: x86_64-apple-darwin, name: macos-intel }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, name: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --release --features gui --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dir="pub2idml-$version-${{ matrix.name }}"
+          mkdir "$dir"
+          bin="target/${{ matrix.target }}/release"
+          cp README.md LICENSE "$dir/"
+          if [[ "${{ matrix.os }}" == windows-* ]]; then
+            cp "$bin/pub2idml.exe" "$bin/pub2idml-gui.exe" "$dir/"
+            7z a "$dir.zip" "$dir"
+          else
+            cp "$bin/pub2idml" "$dir/"
+            packaging/macos/make-app.sh "$bin/pub2idml-gui" "$version" "$dir"
+            ditto -c -k --keepParent "$dir" "$dir.zip"
+          fi
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: pub2idml-*.zip

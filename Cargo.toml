@@ -1,0 +1,39 @@
+[package]
+name = "pub2idml"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Convert Microsoft Publisher (.pub) files to IDML, in pure Rust"
+license = "MPL-2.0"
+repository = "https://github.com/kkrue/pub2idml"
+homepage = "https://github.com/kkrue/pub2idml"
+readme = "README.md"
+keywords = ["publisher", "pub", "idml", "indesign", "converter"]
+categories = ["command-line-utilities", "parser-implementations", "multimedia::images"]
+exclude = [".github/", "packaging/"]
+
+[dependencies]
+base64 = "0.23.1"
+cfb = "0.17.0"
+eframe = { version = "0.38.0", default-features = false, features = ["default_fonts", "glow", "x11"], optional = true }
+flate2 = "1.1.11"
+image = { version = "0.25.10", default-features = false, features = ["bmp", "png"] }
+rfd = { version = "0.18.0", optional = true, default-features = false, features = ["xdg-portal"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[profile.release]
+lto = true
+strip = true
+
+[features]
+# The drag-and-drop app: cargo build --release --features gui
+gui = ["dep:eframe", "dep:rfd"]
+
+[[bin]]
+name = "pub2idml"
+path = "src/main.rs"
+
+[[bin]]
+name = "pub2idml-gui"
+path = "src/gui.rs"
+required-features = ["gui"]
